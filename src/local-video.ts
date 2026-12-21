@@ -23,7 +23,10 @@ export const qqLocalVideoProvider: MediaUnderstandingProvider = {
         if (!baseUrl || !model) {
             throw new Error("qq-local-video requires baseUrl and model in its tools.media.models entry");
         }
-        return describeOpenAiCompatibleVideo({
+        // OpenClaw 2026.10.6 reads this runtime flag although its public type
+        // exposes the setting only under request. Scope private access to the
+        // explicitly configured endpoint used by this local-only provider.
+        const params: Parameters<typeof describeOpenAiCompatibleVideo>[0] & { allowPrivateNetwork: boolean } = {
             ...req,
             baseUrl,
             model,
@@ -32,6 +35,8 @@ export const qqLocalVideoProvider: MediaUnderstandingProvider = {
             defaultBaseUrl: baseUrl,
             defaultModel: model,
             defaultPrompt: req.prompt?.trim() || DEFAULT_VIDEO_PROMPT,
-        });
+            allowPrivateNetwork: true,
+        };
+        return describeOpenAiCompatibleVideo(params);
     },
 };
