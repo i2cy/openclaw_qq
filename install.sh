@@ -123,7 +123,18 @@ if (changed) {
 
 # ── install plugin ───────────────────────────────────────────────────
 echo "[6/6] Installing plugin with openclaw..."
-openclaw plugins install . --dangerously-force-unsafe-install --force
+# Do not copy node_modules: npm uses hardlinks, which OpenClaw's fs-safe
+# installer refuses. A clean staging directory also keeps runtime state out.
+INSTALL_STAGE=$(mktemp -d "${TMPDIR:-/tmp}/openclaw-qq-install.XXXXXX")
+trap 'rm -rf -- "$INSTALL_STAGE"' EXIT
+cp package.json openclaw.plugin.json "$INSTALL_STAGE"/
+cp -R dist "$INSTALL_STAGE/dist"
+if [[ -f package-lock.json ]]; then
+  cp package-lock.json "$INSTALL_STAGE"/
+fi
+openclaw plugins install "$INSTALL_STAGE" --dangerously-force-unsafe-install --force
+rm -rf -- "$INSTALL_STAGE"
+trap - EXIT
 
 # ── restart gateway ──────────────────────────────────────────────────
 echo ""
