@@ -112,10 +112,7 @@
   "provider": "qq-local-video",
   "model": "DeepSeek-V4.1-Flash-1214-DERISKED",
   "capabilities": ["video"],
-  "baseUrl": "http://192.168.11.104:18300/v1",
-  "request": {
-    "allowPrivateNetwork": true
-  }
+  "baseUrl": "http://192.168.11.104:18300/v1"
 }
 ```
 
