@@ -21,6 +21,7 @@ import {
     buildChannelInboundEventContext,
     resolveInboundSessionEnvelopeContext,
     runPreparedInboundReply,
+    type ChannelInboundMediaInput,
 } from "openclaw/plugin-sdk/channel-inbound";
 import { OneBotClient } from "./client.js";
 import { QQConfigSchema, type QQConfig } from "./config.js";
@@ -61,6 +62,10 @@ type InboundMediaEntry = {
     url?: string;
     path?: string;
     type?: string;
+};
+
+type InboundMediaPayload = Record<string, unknown> & {
+    media?: ChannelInboundMediaInput[];
 };
 
 type QQInboundAttachmentHint = {
@@ -787,7 +792,7 @@ function collectInboundMediaEntriesFromCtx(ctx: any): InboundMediaEntry[] {
     return entries;
 }
 
-function buildInboundMediaPayloadFromEntries(entries: InboundMediaEntry[]): Record<string, unknown> {
+export function buildInboundMediaPayloadFromEntries(entries: InboundMediaEntry[]): InboundMediaPayload {
     if (!entries.length) return {};
     const unique: InboundMediaEntry[] = [];
     const seen = new Set<string>();
@@ -806,12 +811,24 @@ function buildInboundMediaPayloadFromEntries(entries: InboundMediaEntry[]): Reco
     }
     if (!unique.length) return {};
 
+    const media: ChannelInboundMediaInput[] = unique.map((entry) => {
+        const contentType = normalizeMimeTypeHint(entry.type) ?? DEFAULT_QQ_IMAGE_MIME;
+        return {
+            ...(entry.url ? { url: entry.url } : {}),
+            ...(entry.path ? { path: entry.path } : {}),
+            contentType,
+            // OpenClaw classifies by kind first. Preserve GIF's real MIME while
+            // routing animation through video_url instead of native image input.
+            ...(contentType === "image/gif" ? { kind: "video" } : {}),
+        };
+    });
     const allHavePaths = unique.every((entry) => Boolean(entry.path));
     const mediaUrls = unique.map((entry) => entry.url || entry.path || "").filter(Boolean);
     const mediaTypes = unique.map((entry) => entry.type || DEFAULT_QQ_IMAGE_MIME);
     if (allHavePaths) {
         const mediaPaths = unique.map((entry) => entry.path!).filter(Boolean);
         return {
+            media,
             MediaPath: mediaPaths[0],
             MediaUrl: mediaUrls[0] || mediaPaths[0],
             MediaType: mediaTypes[0],
@@ -822,6 +839,7 @@ function buildInboundMediaPayloadFromEntries(entries: InboundMediaEntry[]): Reco
     }
 
     return {
+        media,
         MediaUrl: mediaUrls[0],
         MediaType: mediaTypes[0],
         MediaUrls: mediaUrls,
@@ -5299,7 +5317,7 @@ ${current}
                         ? await cacheImageHintsLocally(inboundMediaUrls, imageHintMeta)
                         : { entries: inboundMediaUrls.map((url) => ({ url, type: imageHintMeta.get(url)?.mimeType ?? inferImageMimeType(url) ?? DEFAULT_QQ_IMAGE_MIME })), failures: [] as Array<{ url: string; error: string }> };
                     const attachmentMediaEntries = collectAttachmentMediaEntries([...fileHints, ...audioHints]);
-                    const inboundMediaPayload = buildInboundMediaPayloadFromEntries([
+                    const { media: inboundMedia, ...inboundMediaPayload } = buildInboundMediaPayloadFromEntries([
                         ...cachedInboundImages.entries,
                         ...attachmentMediaEntries,
                         // 自适应注入:judge 选中消息的真实图片(记录时已缓存到本地)
@@ -5353,6 +5371,7 @@ ${current}
                             accountId: route.accountId,
                             routeSessionKey: route.sessionKey,
                         },
+                        media: inboundMedia,
                         reply: {
                             to: "qq:bot",
                             originatingTo: deliveryTo,

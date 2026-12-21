@@ -3,6 +3,10 @@
   "version": "1.0.0",
   "type": "module",
   "description": "OpenClaw QQ channel plugin via OneBot v11",
+  "scripts": {
+    "build": "tsc",
+    "test": "npm run build && node --test test/*.test.mjs"
+  },
   "main": "./dist/index.js",
   "openclaw": {
     "extensions": [

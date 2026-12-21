@@ -2,6 +2,7 @@ import type { OpenClawPluginApi } from "openclaw/plugin-sdk/plugin-entry";
 import { emptyPluginConfigSchema } from "openclaw/plugin-sdk/plugin-entry";
 import { qqChannel } from "./src/channel.js";
 import { setQQRuntime, setQQApi, drainSteerTexts } from "./src/runtime.js";
+import { qqLocalVideoProvider } from "./src/local-video.js";
 
 const plugin = {
   id: "qq",
@@ -11,6 +12,7 @@ const plugin = {
   register(api: OpenClawPluginApi) {
     setQQRuntime(api.runtime);
     setQQApi(api);
+    api.registerMediaUnderstandingProvider(qqLocalVideoProvider);
     // steer: fires at EVERY prompt build (including mid-run tool rounds), so
     // queued steering messages land in the very next prompt the model sees.
     // 2026.8: before_prompt_build is a typed-hook event — registerHook

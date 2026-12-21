@@ -101,6 +101,26 @@
 }
 ```
 
+## GIF 动画与本地视频理解
+
+入站 GIF 会保留原始字节和 `image/gif` MIME，但以 `kind=video` 交给 OpenClaw 的视频理解管线，避免被当作静态 `image_url` 发送。PNG、JPEG 等其他图片路径不变。
+
+插件提供 `qq-local-video` provider，可把视频理解显式指向支持 `video_url` 的 OpenAI-compatible 本地端点。在 `~/.openclaw/openclaw.json` 的 `tools.media.models` 中加入：
+
+```json
+{
+  "provider": "qq-local-video",
+  "model": "DeepSeek-V4.1-Flash-1214-DERISKED",
+  "capabilities": ["video"],
+  "baseUrl": "http://192.168.11.104:18300/v1",
+  "request": {
+    "allowPrivateNetwork": true
+  }
+}
+```
+
+同时保持 `tools.media.video.enabled=true`。`baseUrl`、`model` 按实际端点修改；该显式条目可避免自动选择在线视频模型。模型返回的视频描述会注入当前回复上下文，动画由端点按时间抽帧理解，并非把 GIF 仅取首帧。
+
 ## 当前默认输出策略
 
 - 过程句会按普通消息发送，不需要为了短 commentary 额外走转发。

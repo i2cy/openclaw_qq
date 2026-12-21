@@ -3,6 +3,18 @@
   "channels": [
     "qq"
   ],
+  "contracts": {
+    "mediaUnderstandingProviders": [
+      "qq-local-video"
+    ]
+  },
+  "mediaUnderstandingProviderMetadata": {
+    "qq-local-video": {
+      "capabilities": [
+        "video"
+      ]
+    }
+  },
   "configSchema": {
     "type": "object",
     "additionalProperties": false,
