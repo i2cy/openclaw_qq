@@ -36,6 +36,9 @@ export const qqLocalVideoProvider: MediaUnderstandingProvider = {
             defaultModel: model,
             defaultPrompt: req.prompt?.trim() || DEFAULT_VIDEO_PROMPT,
             allowPrivateNetwork: true,
+            // runProviderEntry injects an environment-proxy fetch. A local
+            // endpoint uses the default guarded direct transport instead.
+            fetchFn: undefined,
         };
         return describeOpenAiCompatibleVideo(params);
     },
